@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>حاسبة ومخطط التشطيبات السكنية</title>
+  <meta name="description" content="أداة هندسية لحساب كميات المواد وتقدير التكاليف ومتابعة جدول مراحل التشطيبات السكنية." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="meta-strip">
+          <span class="meta-code">DOC / BOQ — FINISHING</span>
+          <span class="meta-sep" aria-hidden="true">/</span>
+          <span id="saveStatus" class="save-status" aria-live="polite">تم الحفظ محلياً</span>
+        </div>
+        <h1>حاسبة ومخطط التشطيبات السكنية</h1>
+        <p class="subtitle">تقدير كميات المواد، تحليل التكاليف، وإدارة جدول مراحل التنفيذ</p>
+      </div>
+      <div class="header-actions no-print">
+        <button type="button" id="btnPrint" class="btn btn-primary">طباعة / PDF</button>
+        <button type="button" id="btnExportCsv" class="btn btn-outline">تصدير Excel (CSV)</button>
+        <button type="button" id="btnReset" class="btn btn-ghost">إعادة ضبط</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Print-only formal header metadata -->
+    <div class="print-meta only-print" aria-hidden="true">
+      <div><strong>المشروع:</strong> <span id="printProjectName">—</span></div>
+      <div><strong>الموقع / المهندس:</strong> <span id="printEngineer">—</span></div>
+      <div><strong>المساحة الكلية:</strong> <span id="printTotalArea">—</span></div>
+      <div><strong>التاريخ:</strong> <span id="printDate">—</span></div>
+    </div>
+
+    <section class="panel" aria-labelledby="meta-heading">
+      <div class="panel-head">
+        <h2 id="meta-heading">بيانات المشروع الأساسية</h2>
+        <span class="panel-meta" id="totalAreaReadout">المساحة الكلية: 200 م²</span>
+      </div>
+      <div class="grid-4">
+        <div class="field">
+          <label for="projectName">اسم المشروع</label>
+          <input type="text" id="projectName" placeholder="مثال: دار سكني" value="مشروع تشطيب سكني" />
+        </div>
+        <div class="field">
+          <label for="engineerName">المهندس / الموقع</label>
+          <input type="text" id="engineerName" placeholder="اسم المشرف أو الموقع" value="" />
+        </div>
+        <div class="field">
+          <label for="projectArea">مساحة الطابق (م²)</label>
+          <input type="number" id="projectArea" min="1" step="1" value="200" inputmode="decimal" />
+        </div>
+        <div class="field">
+          <label for="floorCount">عدد الطوابق</label>
+          <input type="number" id="floorCount" min="1" step="1" value="1" inputmode="numeric" />
+        </div>
+        <div class="field">
+          <label for="currency">العملة</label>
+          <select id="currency">
+            <option value="IQD">دينار عراقي (د.ع)</option>
+            <option value="USD">دولار أمريكي ($)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="contingencyPct">احتياطي الطوارئ (%)</label>
+          <input type="number" id="contingencyPct" min="0" max="50" step="1" value="5" inputmode="decimal" />
+        </div>
+        <div class="field field-span-2">
+          <label for="projectNotes">ملاحظة عامة للمشروع</label>
+          <input type="text" id="projectNotes" placeholder="تظهر في رأس تقرير الطباعة..." value="" />
+        </div>
+      </div>
+    </section>
+
+    <div class="tabs-bar no-print">
+      <nav class="tabs" role="tablist" aria-label="أقسام التطبيق">
+        <button type="button" class="tab active" role="tab" aria-selected="true" aria-controls="tab-materials" data-tab="materials">01 حاسبة الكميات</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tab-phases" data-tab="phases">02 مخطط المراحل</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tab-summary" data-tab="summary">03 ملخص التكاليف</button>
+      </nav>
+    </div>
+
+    <!-- Section 1: Materials Calculator -->
+    <section id="tab-materials" class="tab-panel active" role="tabpanel">
+      <div class="calc-grid">
+        <article class="panel calc-card">
+          <div class="panel-head">
+            <div class="head-title">
+              <span class="section-num">01</span>
+              <h3>أعمال اللبخ والبياض (الجدران)</h3>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="plasterArea">مساحة الجدران (م²)</label>
+              <input type="number" id="plasterArea" min="0" step="1" value="420" inputmode="decimal" />
+            </div>
+            <div class="field">
+              <label for="plasterThickness">سمك اللبخ (سم)</label>
+              <input type="number" id="plasterThickness" min="0" step="0.5" value="2.5" inputmode="decimal" />
+            </div>
+            <div class="field">
+              <label for="cementBagPrice">سعر كيس السمنت (50 كغم)</label>
+              <input type="number" id="cementBagPrice" min="0" step="250" value="8500" inputmode="decimal" />
+            </div>
+            <div class="field">
+              <label for="sandPrice">سعر م³ الرمل</label>
+              <input type="number" id="sandPrice" min="0" step="1000" value="30000" inputmode="decimal" />
+            </div>
+          </div>
+          <div id="resPlaster" class="result-box"></div>
+        </article>
+
+        <article class="panel calc-card">
+          <div class="panel-head">
+            <div class="head-title">
+              <span class="section-num">02</span>
+              <h3>السيراميك والبورسلين (الأرضيات)</h3>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="tileArea">مساحة الأرضيات (م²)</label>
+              <input type="number" id="tileArea" min="0" step="1" value="180" inputmode="decimal" />
+            </div>
+            <div class="field">
+              <label for="tileWaste">نسبة الهدر (%)</label>
+              <input type="number" id="tileWaste" min="0" max="50" step="1" value="10" inputmode="decimal" />
+            </div>
+            <div class="field">
+              <label for="tilePrice">سعر م² البورسلين / السيراميك</label>
+              <input type="number" id="tilePrice" min="0" step="500" value="18000" inputmode="decimal" />
+            </div>
+            <div class="field">
+              <label for="adhesiveBagPrice">سعر كيس اللاصق</label>
+              <input type="number" id="adhesiveBagPrice" min="0" step="250" value="7500" inputmode="decimal" />
+            </div>
+          </div>
+          <div id="resTiles" class="result-box"></div>
+        </article>
+
+        <article class="panel calc-card">
+          <div class="panel-head">
+            <div class="head-title">
+              <span class="section-num">03</span>
+              <h3>المعجون والدهانات</h3>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="paintArea">مساحة الطلاء (م²)</label>
+              <input type="number" id="paintArea" min="0" step="1" value="420" inputmode="decimal" />
+            </div>
+            <div class="field">
+              <label for="paintCoats">عدد الأوجه</label>
+              <input type="number" id="paintCoats" min="1" max="5" step="1" value="2" inputmode="numeric" />
+            </div>
+            <div class="field">
+              <label for="paintBucketPrice">سعر عبوة الصبغ (18 لتر)</label>
+              <input type="number" id="paintBucketPrice" min="0" step="1000" value="75000" inputmode="decimal" />
+            </div>
+            <div class="field">
+              <label for="puttyBagPrice">سعر كيس المعجون (20 كغم)</label>
+              <input type="number" id="puttyBagPrice" min="0" step="500" value="12000" inputmode="decimal" />
+            </div>
+          </div>
+          <div id="resPaint" class="result-box"></div>
+        </article>
+
+        <article class="panel calc-card">
+          <div class="panel-head">
+            <div class="head-title">
+              <span class="section-num">04</span>
+              <h3>السقوف الثانوية (جبس بورد)</h3>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="gypsumArea">مساحة السقف (م²)</label>
+              <input type="number" id="gypsumArea" min="0" step="1" value="150" inputmode="decimal" />
+            </div>
+            <div class="field">
+              <label for="gypsumWaste">نسبة الهدر (%)</label>
+              <input type="number" id="gypsumWaste" min="0" max="50" step="1" value="10" inputmode="decimal" />
+            </div>
+            <div class="field">
+              <label for="gypsumBoardPrice">سعر لوح الجبس بورد (2.88 م²)</label>
+              <input type="number" id="gypsumBoardPrice" min="0" step="500" value="12000" inputmode="decimal" />
+            </div>
+            <div class="field">
+              <label for="gypsumProfilePrice">سعر م² هياكل وإكسسوارات</label>
+              <input type="number" id="gypsumProfilePrice" min="0" step="500" value="8000" inputmode="decimal" />
+            </div>
+          </div>
+          <div id="resGypsum" class="result-box"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section 2: Phases Schedule -->
+    <section id="tab-phases" class="tab-panel" role="tabpanel">
+      <article class="panel">
+        <div class="phase-header">
+          <div>
+            <h2>جدول مراحل التنفيذ والمتابعة</h2>
+            <p class="panel-note">يمكنك تعديل المدد والحالات وإضافة مراحل جديدة خاصة بالمشروع</p>
+          </div>
+          <div class="phase-metrics">
+            <div class="metric-box">
+              <span class="metric-label">الإنجاز</span>
+              <strong id="totalProgressText">0%</strong>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">المدة الكلية</span>
+              <strong id="totalDaysText">0 يوم</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="progress-bar-track" aria-hidden="true">
+          <div id="totalProgressFill" class="progress-bar-fill"></div>
+        </div>
+
+        <div class="toolbar no-print">
+          <div class="filter-group" role="group" aria-label="تصفية حسب الحالة">
+            <button type="button" class="filter-btn active" data-filter="الكل">الكل</button>
+            <button type="button" class="filter-btn" data-filter="لم يبدأ">لم يبدأ</button>
+            <button type="button" class="filter-btn" data-filter="قيد التنفيذ">قيد التنفيذ</button>
+            <button type="button" class="filter-btn" data-filter="مكتمل">مكتمل</button>
+          </div>
+          <button type="button" id="btnAddPhase" class="btn btn-outline btn-sm">+ إضافة مرحلة</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table phases-table">
+            <thead>
+              <tr>
+                <th class="col-num">#</th>
+                <th>المرحلة</th>
+                <th>الأعمال الرئيسية</th>
+                <th class="col-days">المدة (يوم)</th>
+                <th class="col-status">الحالة</th>
+                <th>ملاحظات الموقع</th>
+                <th class="col-act no-print">حذف</th>
+              </tr>
+            </thead>
+            <tbody id="phasesBody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- Section 3: Summary & Cost Distribution -->
+    <section id="tab-summary" class="tab-panel" role="tabpanel">
+      <article class="panel">
+        <div class="panel-head">
+          <h2>ملخص الكميات والتكاليف التقديرية</h2>
+        </div>
+
+        <div id="kpiSummary" class="kpi-grid"></div>
+
+        <div class="distribution-block">
+          <h3 class="sub-heading">توزيع التكلفة حسب البند</h3>
+          <div id="costDistribution" class="dist-list"></div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table summary-table">
+            <thead>
+              <tr>
+                <th>البند</th>
+                <th>الكمية التقديرية</th>
+                <th>التكلفة التقديرية</th>
+                <th>النسبة</th>
+              </tr>
+            </thead>
+            <tbody id="summaryTableBody"></tbody>
+            <tfoot>
+              <tr class="subtotal-row">
+                <td colspan="2">مجموع المواد (قبل الاحتياطي)</td>
+                <td id="subtotalCell">0</td>
+                <td>—</td>
+              </tr>
+              <tr class="subtotal-row">
+                <td colspan="2">احتياطي الطوارئ (<span id="contingencyLabel">5%</span>)</td>
+                <td id="contingencyCell">0</td>
+                <td>—</td>
+              </tr>
+              <tr class="grand-total-row">
+                <td colspan="2">الإجمالي الكلي التقديري</td>
+                <td id="grandTotalCell">0</td>
+                <td>100%</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <div class="backup-bar no-print">
+          <span class="backup-label">نسخ احتياطي للبيانات:</span>
+          <div class="backup-actions">
+            <button type="button" id="btnExportJson" class="btn btn-outline btn-sm">حفظ نسخة JSON</button>
+            <label class="btn btn-outline btn-sm file-btn" for="inputImportJson">استيراد JSON</label>
+            <input type="file" id="inputImportJson" accept=".json,application/json" hidden />
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>التقديرات إرشادية وتعتمد على أسعار السوق المحلية ونسب الهدر المدخلة.</p>
+      <p class="footer-note">يُحفظ العمل تلقائياً في المتصفح المحلي.</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
